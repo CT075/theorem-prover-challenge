@@ -1,3 +1,5 @@
+{-# OPTIONS --safe #-}
+
 module Fulcrum where
 
 open import Data.Nat as Nat renaming (_+_ to _+ℕ_) hiding (∣_-_∣)
@@ -125,7 +127,7 @@ sum-++ (x ∷ xs) ys = begin
 
 sum-≅ : ∀ {xs : Vec ℤ n} {ys : Vec ℤ m} → xs ≅ ys → sum xs ≡ sum ys
 sum-≅ {n} {m} xs≅ys
-  with n ≡? m
+  with n ≟ m
 ... | yes refl with refl ← ≅⇒≡ xs≅ys = refl
 ... | no n≢m with n≢m (≅-len xs≅ys)
 ...   | ()
