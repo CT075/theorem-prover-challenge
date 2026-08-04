@@ -7,7 +7,7 @@ open import Data.Nat.Properties using (≤-reflexive; ≤-trans; ≰⇒≥)
 open import Data.Fin as Fin using (Fin; toℕ)
 open import Data.Product
 open import Data.Integer using (ℤ; 0ℤ; _+_; _-_; ∣_∣)
-open import Data.Integer.Properties using (+-identityˡ; +-assoc)
+open import Data.Integer.Properties using (+-identityˡ; +-identityʳ; +-inverseʳ; +-comm; +-assoc)
 open import Data.Integer.Solver using (module +-*-Solver)
 open import Data.Vec hiding (take; drop; sum)
 open import Data.Vec.Extensions
@@ -30,33 +30,22 @@ computeDiffsImpl left right (x ∷ xs) =
 computeDiffs : Vec ℤ n → Vec ℕ n
 computeDiffs xs = computeDiffsImpl 0ℤ (sum xs) xs
 
-record MinIdx (xs : Vec ℕ (suc n)) : Set where
-  constructor M
-  field
-    idx : Fin (suc n)
-    value : ℕ
-    xs[idx]≡value : lookup xs idx ≡ value
-    ∀i:xs[i]≤value : ∀ i → value ≤ lookup xs i
-
-minIdxImpl : (xs : Vec ℕ (suc n)) → MinIdx xs
-minIdxImpl {zero} (x ∷ []) =
-  M Fin.zero x refl λ { Fin.zero → ≤-reflexive refl }
-minIdxImpl {suc i} (x ∷ xs)
-  with M idx value xs[idx]≡value ∀i:xs[i]≤value ← minIdxImpl xs
-  with x ≤? value
-... | yes x≤value =
-        M Fin.zero x refl λ
-          { Fin.zero → ≤-reflexive refl
-          ; (Fin.suc i) → ≤-trans x≤value (∀i:xs[i]≤value i)
-          }
-... | no x≰value =
-        M (Fin.suc idx) value (cong _ xs[idx]≡value) λ
-          { Fin.zero → ≰⇒≥ x≰value
-          ; (Fin.suc i) → ∀i:xs[i]≤value i
-          }
+minIdx' : (xs : Vec ℕ (suc n)) → ∃[ i ](∀ j → lookup xs i ≤ lookup xs j)
+minIdx' {n = zero} (x ∷ []) = Fin.zero , λ { Fin.zero → ≤-reflexive refl }
+minIdx' {n = suc _} (x ∷ xs)
+  with i , xs[i]≤xs[j] ← minIdx' xs
+  with x ≤? lookup xs i
+... | yes x≤xs[i] = Fin.zero , λ
+      { Fin.zero → ≤-reflexive refl
+      ; (Fin.suc j) → ≤-trans x≤xs[i] (xs[i]≤xs[j] j)
+      }
+... | no x≰xs[i] = Fin.suc i , λ
+      { Fin.zero → ≰⇒≥ x≰xs[i]
+      ; (Fin.suc j) → xs[i]≤xs[j] j
+      }
 
 minIdx : Vec ℕ (suc n) → Fin (suc n)
-minIdx xs = MinIdx.idx (minIdxImpl xs)
+minIdx xs = proj₁ (minIdx' xs)
 
 fulcrum : Vec ℤ (suc n) → Fin (suc n)
 fulcrum xs = minIdx (computeDiffs xs)
@@ -132,6 +121,16 @@ sum-≅ {n} {m} xs≅ys
 ... | no n≢m with n≢m (≅-len xs≅ys)
 ...   | ()
 
+shuffle-cancel' : ∀ x y → x + y - x ≡ y
+shuffle-cancel' x y = begin
+  (x + y) - x ≡⟨ cong (_- x) (+-comm x y) ⟩
+  (y + x) - x ≡⟨ +-assoc y _ _ ⟩
+  y + (x - x) ≡⟨ cong (y +_) (+-inverseʳ x) ⟩
+  y + 0ℤ ≡⟨ +-identityʳ y ⟩
+  y ∎
+  where
+    open ≡-Reasoning
+
 shuffle-cancel : ∀ x y → x + y - x ≡ y
 shuffle-cancel = solve 2 (λ x y → x :+ y :- x := y) refl
   where
@@ -169,10 +168,7 @@ computeDiffs-spec xs i = begin
     open ≡-Reasoning
 
 minIdx-spec : (xs : Vec ℕ (suc n)) → ∀ i → lookup xs (minIdx xs) ≤ lookup xs i
-minIdx-spec xs
-  with M idx value xs[idx]≡value ∀i:xs[i]≤value ← minIdxImpl xs
-  with refl ← xs[idx]≡value =
-  ∀i:xs[i]≤value
+minIdx-spec xs with i , xs[i]≤xs[j] ← minIdx' xs = xs[i]≤xs[j]
 
 fulcrum-spec : (xs : Vec ℤ (suc n)) → ∀ i → diff xs (fulcrum xs) ≤ diff xs i
 fulcrum-spec xs i =
