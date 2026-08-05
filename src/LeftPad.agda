@@ -16,10 +16,7 @@ private variable
 diff : ∀ {m n} → m ≤ n → Σ[ x ∈ ℕ ](x + m ≡ n)
 diff {m = zero} {n = n} z≤n = n , +-identityʳ n
 diff {m = suc m} {n = suc n} (s≤s m≤n)
-  with x , x+m≡n ← diff m≤n = x , sucʳ x+m≡n
-  where
-    sucʳ : ∀ {x y z} → x + y ≡ z → x + suc y ≡ suc z
-    sucʳ {x} {y} {z} eq = trans (+-suc x y) (cong suc eq)
+  with x , x+m≡n ← diff m≤n = x , trans (+-suc x _) (cong suc x+m≡n)
 
 leftPad : ∀ {m} n → (x : T) → (xs : Vec T m) →
   Σ[ ys ∈ Vec T (m ⊔ n) ] ∃[ d ](ys ≅ replicate d x ++ xs)

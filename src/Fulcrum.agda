@@ -168,7 +168,7 @@ computeDiffs-spec xs i = begin
     open ≡-Reasoning
 
 minIdx-spec : (xs : Vec ℕ (suc n)) → ∀ i → lookup xs (minIdx xs) ≤ lookup xs i
-minIdx-spec xs with i , xs[i]≤xs[j] ← minIdx' xs = xs[i]≤xs[j]
+minIdx-spec xs = proj₂ (minIdx' xs)
 
 fulcrum-spec : (xs : Vec ℤ (suc n)) → ∀ i → diff xs (fulcrum xs) ≤ diff xs i
 fulcrum-spec xs i =
